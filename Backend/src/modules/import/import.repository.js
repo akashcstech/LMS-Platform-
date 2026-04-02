@@ -4,22 +4,24 @@ const { getPool } = require('../../config/db');
  * Insert a full course (subject + section + videos) inside a transaction.
  *
  * @param {Object} params
- * @param {string} params.title        - Subject title
- * @param {string} params.description  - Subject description
- * @param {Array}  params.videos       - Array of { title, description, youtubeUrl, orderIndex, durationSeconds }
+ * @param {string} params.title          - Subject title
+ * @param {string} params.description    - Subject description
+ * @param {string} params.instructorName - Instructor (YouTube channel) name
+ * @param {string|null} params.thumbnail - Thumbnail URL
+ * @param {Array}  params.videos         - Array of { title, description, youtubeUrl, orderIndex, durationSeconds }
  * @returns {{ subjectId: number, videosImported: number }}
  */
-const insertCourseFromPlaylist = async ({ title, description, videos }) => {
+const insertCourseFromPlaylist = async ({ title, description, instructorName, thumbnail, videos }) => {
   const pool = getPool();
   const connection = await pool.getConnection();
 
   try {
     await connection.beginTransaction();
 
-    // 1. Insert subject
+    // 1. Insert subject with instructor name and thumbnail
     const [subjectResult] = await connection.execute(
-      'INSERT INTO subjects (title, description, is_published) VALUES (?, ?, ?)',
-      [title, description, true]
+      'INSERT INTO subjects (title, description, is_published, instructor_name, thumbnail) VALUES (?, ?, ?, ?, ?)',
+      [title, description, true, instructorName || 'Unknown', thumbnail]
     );
     const subjectId = subjectResult.insertId;
 

@@ -1,6 +1,7 @@
 const subjectsRepository = require('./subjects.repository');
 const { getOrderedVideos } = require('../../utils/ordering');
 const { getPool } = require('../../config/db');
+const enrollRepository = require('../enroll/enroll.repository');
 
 /**
  * Format seconds into "Xh Ym" string.
@@ -46,15 +47,9 @@ const getAllPublishedWithProgress = async (userId) => {
       completedVideos = completedRows[0].completed;
     }
 
-    // Check if user is enrolled (has any progress record for this subject)
-    const [enrolledRows] = await pool.execute(
-      `SELECT COUNT(*) as cnt FROM video_progress vp
-       JOIN videos v ON vp.video_id = v.id
-       JOIN sections s ON v.section_id = s.id
-       WHERE s.subject_id = ? AND vp.user_id = ?`,
-      [subject.id, userId]
-    );
-    const enrolled = enrolledRows[0].cnt > 0;
+    // Check if user is enrolled (from enrollments table)
+    const enrollment = await enrollRepository.isEnrolled(userId, subject.id);
+    const enrolled = !!enrollment;
 
     const progress = totalVideos > 0 ? Math.round((completedVideos / totalVideos) * 100) : 0;
 
@@ -104,8 +99,9 @@ const getSubjectTree = async (subjectId, userId) => {
     });
   }
 
-  // Check if user is enrolled
-  const enrolled = Object.keys(progressMap).length > 0;
+  // Check if user is enrolled (from enrollments table)
+  const enrollment = await enrollRepository.isEnrolled(userId, subjectId);
+  const enrolled = !!enrollment;
 
   // Build a map: video_id → { is_completed, locked }
   const videoStatusMap = {};

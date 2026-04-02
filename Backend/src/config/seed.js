@@ -1,8 +1,16 @@
+/**
+ * ⚠️  DEVELOPMENT ONLY — Do NOT use in production!
+ * 
+ * This seed script inserts hardcoded test data for local development.
+ * In production, courses should be imported via the YouTube Playlist Import API
+ * which auto-fetches real instructor names, durations, and validates videos.
+ */
 const { initializeDatabase, getPool } = require('./db');
 require('dotenv').config({ path: require('path').join(__dirname, '../../.env') });
 
 const seed = async () => {
   try {
+    console.warn('⚠️  DEV SEED: This script is for DEVELOPMENT only. Do NOT use in production.');
     await initializeDatabase();
     const pool = getPool();
 
@@ -21,7 +29,7 @@ const seed = async () => {
         'JavaScript Fundamentals',
         'Learn the core concepts of JavaScript from scratch. This comprehensive course covers variables, data types, control flow, functions, and more to give you a solid foundation in the world\'s most popular programming language.',
         true,
-        'John Doe',
+        null, // Auto-populated by migration script
         'https://images.unsplash.com/photo-1627398242454-45a1465c2479?w=800&q=80',
         JSON.stringify([
           'Understand variables, data types, and operators',
@@ -84,7 +92,7 @@ const seed = async () => {
         'React Basics',
         'Get started building UIs with React. Learn component-based architecture, JSX syntax, props, state management with hooks, and how to build modern, interactive web applications from the ground up.',
         true,
-        'Jane Smith',
+        null, // Auto-populated by migration script
         'https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=800&q=80',
         JSON.stringify([
           'Understand React component architecture',
@@ -108,7 +116,7 @@ const seed = async () => {
     );
     await pool.execute(
       'INSERT INTO videos (section_id, title, description, youtube_url, order_index, duration_seconds) VALUES (?, ?, ?, ?, ?, ?)',
-      [sec4.insertId, 'JSX & Components', 'Building blocks of React', 'https://www.youtube.com/watch?v=9YkUCRhM-qk', 2, 720]
+      [sec4.insertId, 'JSX & Components', 'Building blocks of React', 'https://www.youtube.com/watch?v=Ke90Tje7VS0', 2, 0]
     );
 
     const [sec5] = await pool.execute(

@@ -9,6 +9,7 @@ const subjectsRoutes = require('./src/modules/subjects/subjects.routes');
 const videosRoutes = require('./src/modules/videos/videos.routes');
 const progressRoutes = require('./src/modules/progress/progress.routes');
 const importRoutes = require('./src/modules/import/import.routes');
+const enrollRoutes = require('./src/modules/enroll/enroll.routes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -26,6 +27,7 @@ app.use('/api/subjects', subjectsRoutes);
 app.use('/api/videos', videosRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/admin/import-playlist', importRoutes);
+app.use('/api/courses', enrollRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

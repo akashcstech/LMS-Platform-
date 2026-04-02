@@ -1,10 +1,12 @@
 /**
- * Fix Video Durations Script
+ * ⚠️  DEPRECATED — This script is no longer needed.
  * 
- * Loops through all videos in the DB, extracts YouTube video IDs,
- * fetches real durations from the YouTube Data API, and updates the DB.
+ * Video durations are now automatically fetched from YouTube
+ * whenever a video is created, updated, or imported via playlist.
  * 
- * Usage: node src/scripts/fixDurations.js
+ * This file is kept for reference only. Do NOT use in production.
+ *
+ * Previous usage: node src/scripts/fixDurations.js
  */
 require('dotenv').config({ path: require('path').join(__dirname, '../../.env') });
 const { initializeDatabase, getPool } = require('../config/db');

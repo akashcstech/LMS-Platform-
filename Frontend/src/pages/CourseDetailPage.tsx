@@ -97,15 +97,46 @@ export default function CourseDetailPage() {
     navigate(`/subjects/${id}/video/${video.id}`);
   };
 
-  const handleEnroll = () => {
-    // Navigate into the first unlocked video to "enroll"
-    if (course && course.sections.length > 0) {
-      const firstVideo = course.sections[0]?.videos?.[0];
-      if (firstVideo) {
-        navigate(`/subjects/${id}/video/${firstVideo.id}`);
-      } else {
-        navigate(`/subjects/${id}`);
+  const [enrolling, setEnrolling] = useState(false);
+
+  const handleEnroll = async () => {
+    if (!course) return;
+
+    if (course.enrolled) {
+      // Already enrolled — just navigate to first video
+      if (course.sections.length > 0) {
+        const firstVideo = course.sections[0]?.videos?.[0];
+        if (firstVideo) {
+          navigate(`/subjects/${id}/video/${firstVideo.id}`);
+        } else {
+          navigate(`/subjects/${id}`);
+        }
       }
+      return;
+    }
+
+    // Optimistic UI update
+    setCourse((prev) => (prev ? { ...prev, enrolled: true } : prev));
+    setEnrolling(true);
+
+    try {
+      await apiClient.post(`/courses/${id}/enroll`);
+
+      // Navigate to first video after successful enrollment
+      if (course.sections.length > 0) {
+        const firstVideo = course.sections[0]?.videos?.[0];
+        if (firstVideo) {
+          navigate(`/subjects/${id}/video/${firstVideo.id}`);
+        } else {
+          navigate(`/subjects/${id}`);
+        }
+      }
+    } catch (err) {
+      // Rollback on failure
+      setCourse((prev) => (prev ? { ...prev, enrolled: false } : prev));
+      console.error('Enroll failed:', err);
+    } finally {
+      setEnrolling(false);
     }
   };
 

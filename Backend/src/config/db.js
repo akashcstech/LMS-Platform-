@@ -98,6 +98,18 @@ const initializeDatabase = async () => {
     )
   `);
 
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS enrollments (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      course_id INT NOT NULL,
+      enrolled_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY unique_enrollment (user_id, course_id),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (course_id) REFERENCES subjects(id) ON DELETE CASCADE
+    )
+  `);
+
   // Safely add new columns (ignore if already exist)
   const safeAddColumn = async (sql) => {
     try { await db.execute(sql); } catch (e) {

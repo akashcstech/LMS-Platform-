@@ -35,6 +35,29 @@ export default function SubjectsPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  const enrollCourse = async (courseId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    // Optimistic UI update
+    setSubjects((prev) =>
+      prev.map((course) =>
+        course.id === courseId ? { ...course, enrolled: true } : course
+      )
+    );
+
+    try {
+      await apiClient.post(`/courses/${courseId}/enroll`);
+      navigate(`/course/${courseId}`);
+    } catch (err) {
+      // Rollback on failure
+      setSubjects((prev) =>
+        prev.map((course) =>
+          course.id === courseId ? { ...course, enrolled: false } : course
+        )
+      );
+      console.error('Enroll failed:', err);
+    }
+  };
+
   return (
     <AppShell>
       <div className="container py-10">
@@ -122,19 +145,29 @@ export default function SubjectsPage() {
               )}
 
               {/* Dynamic button */}
-              <div className="mt-4"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate(`/course/${s.id}`);
-                }}
-              >
-                <GradientButton
-                  size="sm"
-                  variant={s.enrolled ? 'primary' : 'outline'}
-                  className="w-full"
-                >
-                  {s.enrolled ? 'Continue Learning' : 'Enroll Now'}
-                </GradientButton>
+              <div className="mt-4">
+                {s.enrolled ? (
+                  <GradientButton
+                    size="sm"
+                    variant="primary"
+                    className="w-full"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/course/${s.id}`);
+                    }}
+                  >
+                    Continue Learning
+                  </GradientButton>
+                ) : (
+                  <GradientButton
+                    size="sm"
+                    variant="outline"
+                    className="w-full"
+                    onClick={(e) => enrollCourse(s.id, e)}
+                  >
+                    Enroll Now
+                  </GradientButton>
+                )}
               </div>
             </GlassCard>
           ))}
@@ -143,3 +176,4 @@ export default function SubjectsPage() {
     </AppShell>
   );
 }
+

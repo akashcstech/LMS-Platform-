@@ -134,6 +134,7 @@ const parseDuration = (iso8601) => {
 /**
  * Batch-fetch video durations (max 50 IDs per request).
  * Returns a map: videoId → durationSeconds.
+ * @deprecated Use fetchBatchVideoMetadata instead.
  */
 const fetchVideoDurations = async (videoIds) => {
   const apiKey = process.env.YOUTUBE_API_KEY;
@@ -158,11 +159,104 @@ const fetchVideoDurations = async (videoIds) => {
   return durationMap;
 };
 
+/**
+ * Fetch metadata for a single video URL.
+ * Returns { durationSeconds, channelTitle, isValid }.
+ * On failure, returns safe fallback values.
+ */
+const fetchVideoMetadata = async (videoUrl) => {
+  const fallback = { durationSeconds: 0, channelTitle: 'Unknown', isValid: false };
+
+  try {
+    const videoId = extractVideoId(videoUrl);
+    if (!videoId) {
+      console.warn(`[YouTube] Invalid video URL: ${videoUrl}`);
+      return fallback;
+    }
+
+    const apiKey = process.env.YOUTUBE_API_KEY;
+    const { data } = await axios.get(`${YOUTUBE_API_BASE}/videos`, {
+      params: {
+        part: 'snippet,contentDetails',
+        id: videoId,
+        key: apiKey,
+      },
+    });
+
+    if (!data.items || data.items.length === 0) {
+      console.warn(`[YouTube] Video not found: ${videoId}`);
+      return fallback;
+    }
+
+    const item = data.items[0];
+    return {
+      durationSeconds: parseDuration(item.contentDetails.duration),
+      channelTitle: item.snippet.channelTitle || 'Unknown',
+      isValid: true,
+    };
+  } catch (err) {
+    console.error(`[YouTube] Failed to fetch metadata for ${videoUrl}:`, err.message || err);
+    return fallback;
+  }
+};
+
+/**
+ * Batch-fetch metadata for multiple video IDs.
+ * Returns a map: videoId → { durationSeconds, channelTitle, isValid }.
+ * Processes in chunks of 50 (YouTube API limit).
+ */
+const fetchBatchVideoMetadata = async (videoIds) => {
+  const apiKey = process.env.YOUTUBE_API_KEY;
+  const metadataMap = {};
+
+  try {
+    for (let i = 0; i < videoIds.length; i += 50) {
+      const chunk = videoIds.slice(i, i + 50);
+      const { data } = await axios.get(`${YOUTUBE_API_BASE}/videos`, {
+        params: {
+          part: 'snippet,contentDetails',
+          id: chunk.join(','),
+          key: apiKey,
+        },
+      });
+
+      // Mark returned videos as valid
+      for (const item of data.items) {
+        metadataMap[item.id] = {
+          durationSeconds: parseDuration(item.contentDetails.duration),
+          channelTitle: item.snippet.channelTitle || 'Unknown',
+          isValid: true,
+        };
+      }
+
+      // Mark missing videos as invalid
+      for (const id of chunk) {
+        if (!metadataMap[id]) {
+          console.warn(`[YouTube] Video unavailable: ${id}`);
+          metadataMap[id] = { durationSeconds: 0, channelTitle: 'Unknown', isValid: false };
+        }
+      }
+    }
+  } catch (err) {
+    console.error('[YouTube] Batch metadata fetch failed:', err.message || err);
+    // Fill remaining IDs with fallback
+    for (const id of videoIds) {
+      if (!metadataMap[id]) {
+        metadataMap[id] = { durationSeconds: 0, channelTitle: 'Unknown', isValid: false };
+      }
+    }
+  }
+
+  return metadataMap;
+};
+
 module.exports = {
   extractPlaylistId,
   extractVideoId,
   fetchPlaylistDetails,
   fetchPlaylistItems,
   fetchVideoDurations,
+  fetchVideoMetadata,
+  fetchBatchVideoMetadata,
   parseDuration,
 };
