@@ -98,6 +98,16 @@ const initializeDatabase = async () => {
     )
   `);
 
+  // Safely add new columns (ignore if already exist)
+  const safeAddColumn = async (sql) => {
+    try { await db.execute(sql); } catch (e) {
+      if (e.code !== 'ER_DUP_FIELDNAME') throw e;
+    }
+  };
+  await safeAddColumn(`ALTER TABLE subjects ADD COLUMN instructor_name VARCHAR(255) DEFAULT 'Unknown Instructor'`);
+  await safeAddColumn(`ALTER TABLE subjects ADD COLUMN thumbnail VARCHAR(500) DEFAULT NULL`);
+  await safeAddColumn(`ALTER TABLE subjects ADD COLUMN what_you_will_learn TEXT DEFAULT NULL`);
+
   console.log('✅ Database and tables initialized');
 };
 

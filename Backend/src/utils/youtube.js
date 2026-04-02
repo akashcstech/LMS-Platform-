@@ -25,6 +25,34 @@ const extractPlaylistId = (url) => {
 };
 
 /**
+ * Extract video ID from a YouTube video URL.
+ * Supports formats:
+ *   - https://www.youtube.com/watch?v=abc123
+ *   - https://youtu.be/abc123
+ *   - https://www.youtube.com/embed/abc123
+ *   - Just the video ID itself
+ */
+const extractVideoId = (url) => {
+  if (!url || typeof url !== 'string') return null;
+
+  try {
+    const parsed = new URL(url);
+    // youtube.com/watch?v=
+    const vParam = parsed.searchParams.get('v');
+    if (vParam) return vParam;
+    // youtu.be/abc123 or youtube.com/embed/abc123
+    const pathParts = parsed.pathname.split('/').filter(Boolean);
+    if (parsed.hostname === 'youtu.be' && pathParts.length > 0) return pathParts[0];
+    if (pathParts[0] === 'embed' && pathParts.length > 1) return pathParts[1];
+  } catch {
+    // Not a valid URL — check if it's a raw video ID
+    if (/^[A-Za-z0-9_-]{11}$/.test(url)) return url;
+  }
+
+  return null;
+};
+
+/**
  * Fetch playlist title and description.
  */
 const fetchPlaylistDetails = async (playlistId) => {
@@ -132,7 +160,9 @@ const fetchVideoDurations = async (videoIds) => {
 
 module.exports = {
   extractPlaylistId,
+  extractVideoId,
   fetchPlaylistDetails,
   fetchPlaylistItems,
   fetchVideoDurations,
+  parseDuration,
 };

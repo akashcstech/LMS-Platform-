@@ -10,6 +10,7 @@ import SubjectsPage from "@/pages/SubjectsPage";
 import SubjectLayout from "@/pages/SubjectLayout";
 import SubjectOverview from "@/pages/SubjectOverview";
 import VideoPage from "@/pages/VideoPage";
+import CourseDetailPage from "@/pages/CourseDetailPage";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -24,6 +25,7 @@ const App = () => (
           <Route path="/auth/login" element={<LoginPage />} />
           <Route path="/auth/register" element={<RegisterPage />} />
           <Route path="/" element={<AuthGuard><SubjectsPage /></AuthGuard>} />
+          <Route path="/course/:id" element={<AuthGuard><CourseDetailPage /></AuthGuard>} />
           <Route path="/subjects/:subjectId" element={<AuthGuard><SubjectLayout /></AuthGuard>}>
             <Route index element={<SubjectOverview />} />
             <Route path="video/:videoId" element={<VideoPage />} />

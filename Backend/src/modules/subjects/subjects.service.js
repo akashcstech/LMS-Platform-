@@ -3,7 +3,18 @@ const { getOrderedVideos } = require('../../utils/ordering');
 const { getPool } = require('../../config/db');
 
 /**
- * Get all published subjects with video count and user progress.
+ * Format seconds into "Xh Ym" string.
+ */
+const formatDuration = (totalSeconds) => {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`;
+  if (hours > 0) return `${hours}h`;
+  return `${minutes}m`;
+};
+
+/**
+ * Get all published subjects with video count, duration, and user progress.
  */
 const getAllPublishedWithProgress = async (userId) => {
   const pool = getPool();
@@ -11,14 +22,16 @@ const getAllPublishedWithProgress = async (userId) => {
 
   const enriched = [];
   for (const subject of subjects) {
-    // Count total videos in this subject
-    const [videoCountRows] = await pool.execute(
-      `SELECT COUNT(*) as total FROM videos v
+    // Count total videos and sum duration
+    const [statsRows] = await pool.execute(
+      `SELECT COUNT(*) as total, COALESCE(SUM(v.duration_seconds), 0) as totalDuration
+       FROM videos v
        JOIN sections s ON v.section_id = s.id
        WHERE s.subject_id = ?`,
       [subject.id]
     );
-    const totalVideos = videoCountRows[0].total;
+    const totalVideos = statsRows[0].total;
+    const totalDurationSeconds = Number(statsRows[0].totalDuration);
 
     // Count completed videos for this user
     let completedVideos = 0;
@@ -33,11 +46,28 @@ const getAllPublishedWithProgress = async (userId) => {
       completedVideos = completedRows[0].completed;
     }
 
+    // Check if user is enrolled (has any progress record for this subject)
+    const [enrolledRows] = await pool.execute(
+      `SELECT COUNT(*) as cnt FROM video_progress vp
+       JOIN videos v ON vp.video_id = v.id
+       JOIN sections s ON v.section_id = s.id
+       WHERE s.subject_id = ? AND vp.user_id = ?`,
+      [subject.id, userId]
+    );
+    const enrolled = enrolledRows[0].cnt > 0;
+
     const progress = totalVideos > 0 ? Math.round((completedVideos / totalVideos) * 100) : 0;
 
     enriched.push({
-      ...subject,
+      id: subject.id,
+      title: subject.title,
+      description: subject.description,
+      thumbnail: subject.thumbnail || null,
+      instructorName: subject.instructor_name || 'Unknown Instructor',
       videoCount: totalVideos,
+      totalLessons: totalVideos,
+      duration: formatDuration(totalDurationSeconds),
+      enrolled,
       progress,
     });
   }
@@ -74,6 +104,9 @@ const getSubjectTree = async (subjectId, userId) => {
     });
   }
 
+  // Check if user is enrolled
+  const enrolled = Object.keys(progressMap).length > 0;
+
   // Build a map: video_id → { is_completed, locked }
   const videoStatusMap = {};
   for (let i = 0; i < orderedVideos.length; i++) {
@@ -92,29 +125,56 @@ const getSubjectTree = async (subjectId, userId) => {
 
   // Build tree structure
   const sections = await subjectsRepository.findSectionsBySubjectId(subjectId);
+
+  // Compute totals
+  let totalLessons = 0;
+  let totalDurationSeconds = 0;
+
+  const treeSections = [];
+  for (const section of sections) {
+    const videos = await subjectsRepository.findVideosBySectionId(section.id);
+    totalLessons += videos.length;
+    treeSections.push({
+      id: section.id,
+      title: section.title,
+      order_index: section.order_index,
+      videos: videos.map((v) => {
+        totalDurationSeconds += (v.duration_seconds || 0);
+        return {
+          id: v.id,
+          title: v.title,
+          order_index: v.order_index,
+          duration_seconds: v.duration_seconds || 0,
+          is_completed: videoStatusMap[v.id]?.is_completed || false,
+          locked: videoStatusMap[v.id]?.locked || false,
+        };
+      }),
+    });
+  }
+
+  // Parse whatYouWillLearn
+  let whatYouWillLearn = [];
+  if (subject.what_you_will_learn) {
+    try {
+      whatYouWillLearn = JSON.parse(subject.what_you_will_learn);
+    } catch (e) {
+      whatYouWillLearn = [];
+    }
+  }
+
   const tree = {
     id: subject.id,
     title: subject.title,
     description: subject.description,
-    sections: [],
+    instructorName: subject.instructor_name || 'Unknown Instructor',
+    thumbnail: subject.thumbnail || null,
+    whatYouWillLearn,
+    totalLessons,
+    totalDuration: formatDuration(totalDurationSeconds),
+    sectionCount: sections.length,
+    enrolled,
+    sections: treeSections,
   };
-
-  for (const section of sections) {
-    const videos = await subjectsRepository.findVideosBySectionId(section.id);
-    tree.sections.push({
-      id: section.id,
-      title: section.title,
-      order_index: section.order_index,
-      videos: videos.map((v) => ({
-        id: v.id,
-        title: v.title,
-        order_index: v.order_index,
-        duration_seconds: v.duration_seconds || 0,
-        is_completed: videoStatusMap[v.id]?.is_completed || false,
-        locked: videoStatusMap[v.id]?.locked || false,
-      })),
-    });
-  }
 
   return tree;
 };

@@ -16,8 +16,22 @@ const seed = async () => {
 
     // ── Subject 1: JavaScript Fundamentals ──
     const [subj1] = await pool.execute(
-      'INSERT INTO subjects (title, description, is_published) VALUES (?, ?, ?)',
-      ['JavaScript Fundamentals', 'Learn the core concepts of JavaScript from scratch.', true]
+      'INSERT INTO subjects (title, description, is_published, instructor_name, thumbnail, what_you_will_learn) VALUES (?, ?, ?, ?, ?, ?)',
+      [
+        'JavaScript Fundamentals',
+        'Learn the core concepts of JavaScript from scratch. This comprehensive course covers variables, data types, control flow, functions, and more to give you a solid foundation in the world\'s most popular programming language.',
+        true,
+        'John Doe',
+        'https://images.unsplash.com/photo-1627398242454-45a1465c2479?w=800&q=80',
+        JSON.stringify([
+          'Understand variables, data types, and operators',
+          'Master control flow with conditionals and loops',
+          'Write reusable functions and understand scope',
+          'Work with arrays and objects',
+          'Debug JavaScript code effectively',
+          'Build small interactive programs'
+        ])
+      ]
     );
     const jsId = subj1.insertId;
 
@@ -65,8 +79,22 @@ const seed = async () => {
 
     // ── Subject 2: React Basics ──
     const [subj2] = await pool.execute(
-      'INSERT INTO subjects (title, description, is_published) VALUES (?, ?, ?)',
-      ['React Basics', 'Get started building UIs with React.', true]
+      'INSERT INTO subjects (title, description, is_published, instructor_name, thumbnail, what_you_will_learn) VALUES (?, ?, ?, ?, ?, ?)',
+      [
+        'React Basics',
+        'Get started building UIs with React. Learn component-based architecture, JSX syntax, props, state management with hooks, and how to build modern, interactive web applications from the ground up.',
+        true,
+        'Jane Smith',
+        'https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=800&q=80',
+        JSON.stringify([
+          'Understand React component architecture',
+          'Write JSX and build reusable components',
+          'Pass data between components with props',
+          'Manage component state with useState',
+          'Handle user events and form inputs',
+          'Build a complete React application'
+        ])
+      ]
     );
     const reactId = subj2.insertId;
 
